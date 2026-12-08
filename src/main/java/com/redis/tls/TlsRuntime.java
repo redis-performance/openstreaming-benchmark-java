@@ -43,6 +43,11 @@ public final class TlsRuntime {
         shared = newContext();
         if (options.group != null && (!shared.getProvider().getName().equals("SunJSSE") || Runtime.version().feature() < 25))
             throw new IllegalArgumentException("Strict groups require SunJSSE on JDK 25+; actual: " + shared.getProvider() + " / " + Runtime.version());
+        if (options.group != null) {
+            String[] supported = (String[]) SSLParameters.class.getMethod("getNamedGroups").invoke(shared.getSupportedSSLParameters());
+            if (supported == null || Arrays.stream(supported).noneMatch(options.group::equalsIgnoreCase))
+                throw new IllegalArgumentException("TLS group " + options.group + " unavailable on " + shared.getProvider() + " / " + Runtime.version());
+        }
         if (options.suite != null && !List.of(shared.getSupportedSSLParameters().getCipherSuites()).contains(options.suite))
             throw new IllegalArgumentException("Unsupported TLS cipher suite: " + options.suite);
         // Validate parameters before any worker starts. Support still requires a real handshake.

@@ -129,7 +129,7 @@ Current RPS: 8259.740 commands/sec; Total requests 232797 ; Client p50 with RTT(
 
 Use `--tls` for verified TLS with automatic real handshake measurements. Strict
 `--tls-protocols TLSv1.3 --tls-groups X25519` or `X25519MLKEM768` comparisons
-require SunJSSE on JDK 25+. Plaintext and ordinary TLS retain Java 17 compatibility.
+require a SunJSSE build that advertises the requested TLS group (both tested on Temurin 25.0.5.1+2). Plaintext and ordinary TLS retain Java 17 compatibility.
 See [TLS benchmarking](docs/tls-benchmarking.md) for read-only PING examples,
 Streams pool/reconnect controls, supported topology, sample-aware reports,
 provider observability limits and disposable Docker integration tests.

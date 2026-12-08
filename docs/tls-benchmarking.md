@@ -9,7 +9,7 @@ The existing source baseline is Java 17 and the actual Jedis dependency is 4.4.3
 | Runtime/provider | Ordinary verified TLS | Strict groups |
 | --- | --- | --- |
 | SunJSSE, Java 17 | Supported and tested | Rejected before connection |
-| SunJSSE, JDK 25+ | Supported | `X25519` or `X25519MLKEM768`, exact TLS 1.3; tested on Temurin 25.0.5.1+2 |
+| SunJSSE, JDK 25+ | Supported | Exact TLS 1.3 with a named group advertised by the installed provider; both groups tested on Temurin 25.0.5.1+2 |
 | Other JSSE providers / older JDKs | Subject to provider capabilities | Explicitly rejected, even if they might implement a compatible API |
 
 Strict mode uses the public [`SSLParameters.setNamedGroups`](https://docs.oracle.com/en/java/javase/25/docs/api/java.base/javax/net/ssl/SSLParameters.html#setNamedGroups(java.lang.String%5B%5D)) API on **every** socket, with one literal group. Lists, unknown names, protocol ranges and group settings without exact TLS 1.3 are rejected. There is no global-property workaround or silent classical fallback. Actual support is established only when a verified handshake succeeds; a mismatch fails the run. The ordinary TLS path remains usable on JDK 17; reflection isolates the newer API from the Java 17 bytecode baseline.
@@ -18,7 +18,7 @@ Supported topology is one configured Redis endpoint: standalone Redis or an exis
 
 ## Read-only comparison on an existing endpoint
 
-Use a JDK 25+ runtime. Set an existing endpoint that permits both groups and has a verified classical certificate. The commands below send only PING and a best-effort `INFO server`; they do not create topics or change configuration. Keep the host, certificate, suite, session policy, client count and workload fixed. Choose separate output files.
+Use a runtime that advertises both groups through SunJSSE, such as Temurin 25.0.5.1+2. Temurin 25.0.4.1+1 on Linux ARM64 exposed X25519 only for this comparison. Set an existing endpoint that permits both groups and has a verified classical certificate. The commands below send only PING and a best-effort `INFO server`; they do not create topics or change configuration. Keep the host, certificate, suite, session policy, client count and workload fixed. Choose separate output files.
 
 ```sh
 host=redis.example.com

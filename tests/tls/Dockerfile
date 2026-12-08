@@ -5,7 +5,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 ARG REDIS_REF=78432ed8e48aba009721a15a88ea8f5c9597b8e5
 RUN mkdir /src && curl -fsSL "https://codeload.github.com/redis/redis/tar.gz/${REDIS_REF}" \
     | tar -xz --strip-components=1 -C /src
-RUN make -C /src -j2 BUILD_TLS=yes MALLOC=libc OPTIMIZATION=-O2 redis-server redis-cli
+RUN make -C /src -j2 BUILD_TLS=yes MALLOC=libc OPTIMIZATION=-O2 redis-server \
+    && make -C /src -j2 BUILD_TLS=yes MALLOC=libc OPTIMIZATION=-O2 redis-cli
 RUN printf '%s\n' "$REDIS_REF" > /src/revision.txt && gcc --version > /src/compiler.txt
 FROM debian:trixie-slim
 RUN apt-get update && apt-get install -y --no-install-recommends openssl libssl3t64 libatomic1 \

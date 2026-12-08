@@ -12,11 +12,12 @@ trap cleanup EXIT
 cd "$root"
 mkdir -p target/tls-evidence
 docker build -t osb-tls-fixture -f tests/tls/Dockerfile tests/tls
+docker build -t osb-tls-client -f tests/tls/Client.Dockerfile tests/tls
 docker run -d --name "$server" --tmpfs /data:exec,size=128m osb-tls-fixture
 host=$(docker inspect -f '{{range.NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$server")
 # No published ports: neither fixture nor client leaves the local Docker bridge.
 docker run -d --name "$builder" --tmpfs /work:exec,size=1g --tmpfs /root/.m2:size=1g \
-    --entrypoint sleep maven:3.9-eclipse-temurin-25 infinity
+    --entrypoint sleep osb-tls-client infinity
 cat tests/tls/fixtures.sh | docker exec -i "$server" sh -c 'cat > /data/fixtures.sh'
 docker exec -e TLS_TEST_HOST="$host" "$server" sh /data/fixtures.sh
 tar -cf - pom.xml src | docker exec -i "$builder" tar -C /work -xf -
