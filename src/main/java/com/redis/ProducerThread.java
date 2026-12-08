@@ -70,6 +70,10 @@ public class ProducerThread extends Thread {
 
     }
 
+    private WorkerConnections connections;
+
+    void setConnections(WorkerConnections connections) { this.connections = connections; }
+
     public void run() {
         // Generates a 20 code point string, using only the letters a-z
         RandomStringGenerator generator = new RandomStringGenerator.Builder()
@@ -108,23 +112,16 @@ public class ProducerThread extends Thread {
             try {
                 //Write a message to our topic:
                 id = producer.produce(Map.of("field", payload));
+                histogram.recordValue((System.nanoTime() - startTime) / 1000);
+                if (this.verbose) System.out.println("Published message id with: " + id);
             } catch (InvalidMessageException | TopicNotFoundException e) {
                 System.out.println(">>producer FAILED to write a message<<");
                 e.printStackTrace();
                 throw new RuntimeException(e);
             } catch (com.redis.streams.exception.RedisStreamsException e) {
-                if (this.verbose) {
-                    System.out.println(">>producer FAILED to write a message<<"+e.toString());
-                    // In this case we don't account as a published message and will retry
-                }
-            } finally {
-                long durationMicros = (System.nanoTime() - startTime) / 1000;
-                histogram.recordValue(durationMicros);
-                if (this.verbose) {
-                    System.out.println("Published message id with: " + id.toString());
-                }
+                throw new RuntimeException(e);
             }
-
+            if (connections != null) connections.afterOperation(rg, i + 1, requests);
         }
     }
 }
