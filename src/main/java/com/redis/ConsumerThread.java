@@ -46,6 +46,13 @@ public class ConsumerThread extends Thread {
         this.verbose = verbose;
     }
 
+    private WorkerConnections connections;
+    private long totalRequestLimit = Long.MAX_VALUE;
+
+    void setTotalRequestLimit(long limit) { this.totalRequestLimit = limit; }
+
+    void setConnections(WorkerConnections connections) { this.connections = connections; }
+
     public void run() {
         ConsumerGroup consumer = new ConsumerGroup(this.rg, topicName, consumerGroupName);
 
@@ -53,7 +60,7 @@ public class ConsumerThread extends Thread {
             System.out.println("Created consumer for topic '" + topicName + "' and group '" + consumerGroupName + "'.\n");
         }
         StreamEntryID id = null;
-        for (long i = 0; i < requests; i++) {
+        for (long i = 0; i < requests && histogram.getTotalCount() < totalRequestLimit; i++) {
             if (rateLimiter != null) {
                 // blocks the executing thread until a permit is available.
                 rateLimiter.acquire(1);
@@ -72,13 +79,14 @@ public class ConsumerThread extends Thread {
             if (consumedMessage != null) {
                 AckMessage ack = new AckMessage(consumedMessage.getStreamName(), consumedMessage.getGroupName(), consumedMessage.getId().getStreamEntryId());
                 boolean success = consumer.acknowledge(ack);
+                if (!success) throw new IllegalStateException("Consumer acknowledgement failed");
                 long durationMicros = (System.nanoTime() - startTime) / 1000;
                 histogram.recordValue(durationMicros);
                 if (this.verbose) {
                     System.out.println("Consumed message id with: " + consumedMessage.getId().getStreamEntryId());
                 }
             }
-
+            if (connections != null) connections.afterOperation(rg, i + 1, requests);
         }
     }
 }
